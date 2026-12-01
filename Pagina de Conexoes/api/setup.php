@@ -96,7 +96,7 @@ try {
             [2, 'Torge',           'https://app.torge.com.br/#/',          'https://app.torge.com.br/images/LogoTorgeBranco.png','#0D47A1','T',  1],
             [3, 'Zweb',            'https://zweb.com.br/#/sign-in',         'https://zweb.com.br/media/dark/images/zweb-horizontal.png','#1565C0','Z', 1],
             [4, 'GDoor Web',       'https://app.gdoorweb.com.br/login',     'https://app.gdoorweb.com.br/favicon.ico',             '#2E7D32','GW', 1],
-            [5, 'Site Net e Cia',  'Site/index.html',                       'https://www.google.com/s2/favicons?domain=netecia.com.br&sz=64','#710606','SITE',0],
+            [5, 'Site Net e Cia',  '/',                                     'https://www.google.com/s2/favicons?domain=netecia.com.br&sz=64','#710606','SITE',0],
         ];
         $stmt = $pdo->prepare("INSERT INTO hub_nodes (sort_order,title,url,icon_url,fallback_bg,fallback_text,target_blank) VALUES (?,?,?,?,?,?,?)");
         foreach ($nodes as $n) $stmt->execute($n);
