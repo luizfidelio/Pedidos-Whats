@@ -2,9 +2,11 @@
 // ──────────────────────────────────────────────────────────────
 //  Central de Conexões — Setup (execute 1 vez em produção)
 //  Acesse: https://seudominio.com/api/setup.php
+//  Só roda com define('ALLOW_SETUP', true) no api/config.local.php.
 //  IMPORTANTE: Delete este arquivo do servidor após executar!
 // ──────────────────────────────────────────────────────────────
 require_once __DIR__ . '/config.php';
+require_setup_enabled(); // só roda com ALLOW_SETUP = true no config.local.php
 
 header('Content-Type: text/html; charset=utf-8');
 
@@ -79,10 +81,13 @@ try {
 
     $adminExists = $pdo->query("SELECT COUNT(*) FROM users WHERE username='admin'")->fetchColumn();
     if (!$adminExists) {
-        $hash = password_hash('Admin@123', PASSWORD_DEFAULT);
+        // Senha inicial aleatória (nada de senha padrão no código público).
+        // Aparece só nesta tela: anote e troque no painel após o 1º login.
+        $senhaInicial = bin2hex(random_bytes(8));
+        $hash = password_hash($senhaInicial, PASSWORD_DEFAULT);
         $pdo->prepare("INSERT INTO users (username,password_hash,name,role) VALUES (?,?,?,?)")
             ->execute(['admin', $hash, 'Administrador', 'admin']);
-        log_ok("Usuário admin criado — login: admin / senha: Admin\@123");
+        log_ok("Usuário admin criado — login: admin / senha inicial: $senhaInicial (anote e troque no painel)");
     } else {
         log_info("Usuário admin já existe — pulando");
     }

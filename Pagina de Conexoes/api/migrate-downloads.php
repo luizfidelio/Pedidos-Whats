@@ -1,6 +1,7 @@
 <?php
 // Execute UMA VEZ para criar a tabela downloads. Apague após usar.
 require_once __DIR__ . '/config.php';
+require_setup_enabled(); // só roda com ALLOW_SETUP = true no config.local.php
 header('Content-Type: text/html; charset=utf-8');
 
 try {
