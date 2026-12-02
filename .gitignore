@@ -1,3 +1,4 @@
 # Credenciais locais (existem só no servidor / na máquina de cada um).
 # Modelo versionado: Pagina de Conexoes/api/config.local.example.php
 config.local.php
+deploy/saida/
