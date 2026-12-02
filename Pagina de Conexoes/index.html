@@ -12,11 +12,14 @@
         <title>Net e Cia Tecnologia</title>
 
         <style>
-            /* Botão flutuante de volta ao hub */
+            /* Botão de volta à Central. Fica junto da logo e rola com ela
+               (com position: fixed ele desalinhava assim que a página rolava). */
             .btn-hub {
-                position: fixed;
-                top: 1rem;
-                left: 1rem;
+                position: absolute;
+                /* celular: na barra do topo, centralizado na altura da logo */
+                top: 40px;
+                transform: translateY(-50%);
+                left: 12px;
                 z-index: 9999;
                 display: flex;
                 align-items: center;
@@ -45,6 +48,30 @@
                 height: 13px;
                 flex-shrink: 0;
             }
+            /* Desktop (a partir de 960px, onde aparece a #logotopo): maior,
+               imediatamente abaixo da logo e com a borda esquerda alinhada à dela.
+               A logo usa uk-margin-large-left do UIkit: 40px, e 70px a partir de 1200px. */
+            @media (min-width: 960px) {
+                .btn-hub {
+                    top: 46px;
+                    left: 40px;
+                    transform: none;
+                    gap: 0.5rem;
+                    font-size: 0.95rem;
+                    padding: 0.6rem 1.1rem 0.6rem 0.85rem;
+                    border-radius: 10px;
+                }
+                .btn-hub svg { width: 16px; height: 16px; }
+            }
+            @media (min-width: 1200px) {
+                .btn-hub { left: 70px; }
+            }
+
+            /* Topo do celular: mesmas regras das páginas de serviço (css/estilo.css,
+               que a home não carrega). Sem elas a logo ficava cortada pela metade.
+               A largura da logo encolhe em telas estreitas para não encostar no botão. */
+            div#barra-topo-mb { height: 80px; }
+            #logo-mob { display: block; width: min(160px, calc(100vw - 224px)); }
 
             /* ── Floating Action Buttons ── */
             .fab-stack {
