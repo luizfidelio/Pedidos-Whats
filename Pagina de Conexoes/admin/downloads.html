@@ -70,7 +70,9 @@
   .btn-icon svg { width: 15px; height: 15px; }
 
   /* ── Table ── */
-  .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  /* overflow-x: auto (e não hidden): se a tabela ficar mais larga que a tela, ela rola
+     de lado em vez de esconder as últimas colunas (Ativo e Ações). */
+  .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; }
   thead th { padding: 11px 16px; text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); background: var(--bg2); border-bottom: 1px solid var(--border); white-space: nowrap; }
   tbody tr { border-bottom: 1px solid var(--border); transition: background 0.12s; }
@@ -79,7 +81,26 @@
   tbody td { padding: 11px 16px; vertical-align: middle; font-size: 13px; }
   .order-badge { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 6px; background: var(--bg2); color: var(--text-muted); font-size: 12px; font-weight: 700; border: 1px solid var(--border); }
   .actions-cell { display: flex; align-items: center; gap: 6px; }
-  .url-cell { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font-size: 12px; }
+  /* display: block é o que faz o max-width valer: num <span> comum ele era ignorado e um
+     link longo (ex.: Google Forms) esticava a coluna e jogava Ativo e Ações para fora. */
+  .url-cell { display: block; max-width: clamp(110px, calc(100vw - 1060px), 300px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font-size: 12px; }
+  /* Ativo e Ações ficam presas à direita: mesmo quando a tabela precisa rolar de lado
+     (tela estreita, título comprido), a chave e os botões continuam sempre à vista. */
+  .table-wrap { --larg-acoes: 100px; }
+  .col-ativo, .col-acoes { position: sticky; background: var(--surface); }
+  .col-acoes { right: 0; width: var(--larg-acoes); }
+  .col-ativo { right: var(--larg-acoes); }
+  thead th.col-ativo, thead th.col-acoes { background: var(--bg2); }
+  tbody tr:hover td.col-ativo, tbody tr:hover td.col-acoes { background: color-mix(in srgb, var(--surface), #fff 3%); }
+  /* sombra só quando há conteúdo rolando por baixo das colunas presas */
+  .table-wrap.rola .col-ativo { box-shadow: -14px 0 14px -14px rgba(0,0,0,0.9); }
+  /* título ou categoria sem espaços (ex.: nome de arquivo) quebram a linha em vez de alargar a tabela */
+  .col-titulo, .col-cat { overflow-wrap: anywhere; }
+  /* telas médias: o caminho fica só no formulário de edição */
+  @media (max-width: 1100px) { .col-url { display: none; } }
+  /* Itens ocultos (Ativo desligado) aparecem apagados na lista */
+  tr.inativo td:not(.col-ativo):not(.col-acoes) { opacity: 0.45; }
+  .tag-oculto { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 20px; font-size: 10px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); border: 1px solid var(--border); vertical-align: middle; }
   .hub-badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; background: rgba(172,58,64,0.18); color: var(--red-light); border: 1px solid rgba(172,58,64,0.3); }
 
   /* ── Toggle ── */
@@ -153,7 +174,12 @@
     .page-header { padding: 12px 16px; }
     .form-row { grid-template-columns: 1fr; }
     .hamburger { display: flex !important; }
-    thead th:nth-child(3), thead th:nth-child(4), tbody td:nth-child(3), tbody td:nth-child(4) { display: none; }
+    .col-cat { display: none; }
+  }
+  @media (max-width: 520px) {
+    .col-ordem, .col-hub { display: none; }
+    .table-wrap { --larg-acoes: 88px; }
+    thead th, tbody td { padding-left: 10px; padding-right: 10px; }
   }
   .hamburger { display: none; background: none; border: none; color: var(--text); cursor: pointer; padding: 4px; }
 </style>
@@ -222,7 +248,8 @@
         <strong>Como funciona:</strong> Cadastre aqui os arquivos disponíveis para download.<br>
         Faça upload dos arquivos na pasta <strong><code>arquivos/</code></strong> do servidor (via File Manager do CyberPanel) — essa pasta é protegida e não permite acesso direto.<br>
         No campo <strong>URL / Caminho</strong> informe apenas o <strong>nome do arquivo</strong> — ex: <code>InstaladorNetECia.exe</code> — ou uma URL completa (https://...) para redirect externo.<br>
-        Marque <strong>"Exibir na Central"</strong> para o item aparecer no painel lateral da página principal.
+        Marque <strong>"Exibir na Central"</strong> para o item aparecer no painel lateral da página principal.<br>
+        Para <strong>editar</strong> ou <strong>excluir</strong>, use os botões da coluna <strong>Ações</strong>. Para <strong>ocultar</strong> um item sem apagá-lo, desligue a chave <strong>Ativo</strong>.
       </div>
 
       <div class="page-toolbar">
@@ -243,13 +270,13 @@
         <table>
           <thead>
             <tr>
-              <th>Ordem</th>
-              <th>Título</th>
-              <th>URL / Caminho</th>
-              <th>Categoria</th>
-              <th>Na Central</th>
-              <th>Ativo</th>
-              <th>Ações</th>
+              <th class="col-ordem">Ordem</th>
+              <th class="col-titulo">Título</th>
+              <th class="col-url">URL / Caminho</th>
+              <th class="col-cat">Categoria</th>
+              <th class="col-hub">Na Central</th>
+              <th class="col-ativo">Ativo</th>
+              <th class="col-acoes">Ações</th>
             </tr>
           </thead>
           <tbody id="tableBody">
@@ -288,7 +315,8 @@
       <div class="form-row">
         <div class="form-group">
           <label for="fCategory">Categoria</label>
-          <input type="text" id="fCategory" placeholder="Suporte" value="Suporte" />
+          <input type="text" id="fCategory" placeholder="Suporte" value="Suporte" list="listaCategorias" autocomplete="off" />
+          <datalist id="listaCategorias"></datalist>
         </div>
         <div class="form-group">
           <label for="fOrder">Ordem</label>
@@ -330,6 +358,7 @@ const API = '../api';
 let currentUser = null;
 let deleteTargetId = null;
 let isEditing = false;
+let itens = [];   // última lista carregada da API
 
 // ── Auth ──────────────────────────────────────────────────────
 async function checkAuth() {
@@ -361,64 +390,119 @@ function authHeaders() {
 }
 
 // ── Load ──────────────────────────────────────────────────────
-async function load() {
-  try {
-    const res  = await fetch(`${API}/downloads.php?all=1`, { headers: authHeaders() });
-    const json = await res.json();
-    render(json.data || []);
-  } catch { showToast('Erro ao carregar downloads', 'error'); }
+// Chamada à API que confere a resposta: antes a tela dizia "atualizado" mesmo
+// quando o servidor recusava a alteração.
+async function api(url, opts = {}) {
+  const res = await fetch(url, { ...opts, headers: authHeaders() });
+  let json = {};
+  try { json = await res.json(); } catch { /* resposta sem JSON */ }
+  if (res.status === 401) {
+    localStorage.removeItem('central_token');
+    window.location.href = '../area-restrita.html';
+    throw new Error('Sessão expirada. Entre de novo.');
+  }
+  if (!res.ok) throw new Error(json.error || `Erro ${res.status}`);
+  return json;
 }
 
-function render(items) {
+async function load() {
+  try {
+    const json = await api(`${API}/downloads.php?all=1`);
+    itens = json.data || [];
+    render();
+  } catch (e) { showToast('Erro ao carregar downloads: ' + e.message, 'error'); }
+}
+
+const ehSim = v => Number(v) === 1;
+
+function render() {
+  atualizarCategorias();
   const tbody = document.getElementById('tableBody');
-  if (!items.length) {
+  if (!itens.length) {
     tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
       <p>Nenhum download cadastrado ainda.</p>
     </div></td></tr>`;
     return;
   }
-  tbody.innerHTML = items.map(d => `
-    <tr>
-      <td><span class="order-badge">${d.sort_order}</span></td>
-      <td style="font-weight:600">${escHtml(d.title)}</td>
-      <td><span class="url-cell" title="${escHtml(d.url)}">${escHtml(d.url)}</span></td>
-      <td style="color:var(--text-muted)">${escHtml(d.category || '')}</td>
-      <td>${d.show_in_hub ? '<span class="hub-badge">Central</span>' : '<span style="color:var(--text-muted);font-size:12px;">—</span>'}</td>
-      <td>
+  tbody.innerHTML = itens.map(d => {
+    const ativo = ehSim(d.active);
+    const t = escHtml(d.title);
+    return `
+    <tr data-id="${Number(d.id)}"${ativo ? '' : ' class="inativo"'}>
+      <td class="col-ordem"><span class="order-badge">${Number(d.sort_order) || 0}</span></td>
+      <td class="col-titulo" style="font-weight:600">${t}${ativo ? '' : '<span class="tag-oculto">Oculto</span>'}</td>
+      <td class="col-url"><span class="url-cell" title="${escHtml(d.url)}">${escHtml(d.url)}</span></td>
+      <td class="col-cat" style="color:var(--text-muted)">${escHtml(d.category || '')}</td>
+      <td class="col-hub">${ehSim(d.show_in_hub) ? '<span class="hub-badge">Central</span>' : '<span style="color:var(--text-muted);font-size:12px;">—</span>'}</td>
+      <td class="col-ativo">
         <div class="toggle-wrap">
-          <label class="toggle">
-            <input type="checkbox" ${d.active ? 'checked' : ''} onchange="toggleActive(${d.id}, this.checked)" />
+          <label class="toggle" title="${ativo ? 'Visível. Clique para ocultar' : 'Oculto. Clique para mostrar'}">
+            <input type="checkbox" data-acao="ativo" aria-label="Ativo: ${t}"${ativo ? ' checked' : ''} />
             <span class="toggle-slider"></span>
           </label>
         </div>
       </td>
-      <td>
+      <td class="col-acoes">
         <div class="actions-cell">
-          <button class="btn btn-secondary btn-icon" title="Editar" onclick="openEdit(${JSON.stringify(d).replace(/"/g,'&quot;')})">
+          <button type="button" class="btn btn-secondary btn-icon" data-acao="editar" title="Editar" aria-label="Editar ${t}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
           </button>
-          <button class="btn btn-danger btn-icon" title="Excluir" onclick="confirmDelete(${d.id}, '${escHtml(d.title)}')">
+          <button type="button" class="btn btn-danger btn-icon" data-acao="excluir" title="Excluir" aria-label="Excluir ${t}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
           </button>
         </div>
       </td>
-    </tr>`).join('');
+    </tr>`;
+  }).join('');
+  marcarRolagem();
 }
 
-// ── Toggle active ─────────────────────────────────────────────
-async function toggleActive(id, active) {
+function marcarRolagem() {
+  const w = document.querySelector('.table-wrap');
+  w.classList.toggle('rola', w.scrollWidth > w.clientWidth + 1);
+}
+window.addEventListener('resize', marcarRolagem);
+
+// Sugestões no campo Categoria (evita erros de digitação, como "Ceriticado")
+function atualizarCategorias() {
+  const cats = [...new Set(itens.map(d => String(d.category || '').trim()).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  document.getElementById('listaCategorias').innerHTML =
+    cats.map(c => `<option value="${escHtml(c)}"></option>`).join('');
+}
+
+function itemDaLinha(el) {
+  const id = Number(el.closest('tr')?.dataset.id);
+  return itens.find(d => Number(d.id) === id);
+}
+
+// Corpo completo que a API espera no PUT: o item salvo + as alterações
+function corpoDe(d, mudancas = {}) {
+  return {
+    title: d.title, description: d.description || '', url: d.url,
+    category: d.category || 'Suporte', sort_order: Number(d.sort_order) || 0,
+    show_in_hub: ehSim(d.show_in_hub) ? 1 : 0, active: ehSim(d.active) ? 1 : 0,
+    ...mudancas,
+  };
+}
+
+// ── Ativo (mostrar / ocultar) ─────────────────────────────────
+async function toggleActive(item, caixa) {
+  const ativo = caixa.checked;
+  caixa.disabled = true;
   try {
-    const res = await fetch(`${API}/downloads.php?all=1`, { headers: authHeaders() });
-    const json = await res.json();
-    const item = (json.data || []).find(d => d.id === id);
-    if (!item) return;
-    await fetch(`${API}/downloads.php?id=${id}`, {
-      method: 'PUT', headers: authHeaders(),
-      body: JSON.stringify({ ...item, active: active ? 1 : 0 })
+    await api(`${API}/downloads.php?id=${Number(item.id)}`, {
+      method: 'PUT', body: JSON.stringify(corpoDe(item, { active: ativo ? 1 : 0 }))
     });
-    showToast(active ? 'Ativado' : 'Desativado', 'success');
-  } catch { showToast('Erro ao atualizar', 'error'); load(); }
+    item.active = ativo ? 1 : 0;
+    showToast(ativo ? `"${item.title}" está visível` : `"${item.title}" foi ocultado`, 'success');
+    render();
+  } catch (e) {
+    caixa.checked = !ativo;
+    caixa.disabled = false;
+    showToast('Erro ao atualizar: ' + e.message, 'error');
+  }
 }
 
 // ── Modal ─────────────────────────────────────────────────────
@@ -446,8 +530,8 @@ function openEdit(d) {
   document.getElementById('fUrl').value = d.url || '';
   document.getElementById('fCategory').value = d.category || 'Suporte';
   document.getElementById('fOrder').value = d.sort_order ?? 0;
-  document.getElementById('fHub').checked = !!d.show_in_hub;
-  document.getElementById('fActive').checked = !!d.active;
+  document.getElementById('fHub').checked = ehSim(d.show_in_hub);
+  document.getElementById('fActive').checked = ehSim(d.active);
   document.getElementById('modal').classList.add('open');
   document.getElementById('fTitle').focus();
 }
@@ -469,34 +553,44 @@ async function saveModal() {
     active:      document.getElementById('fActive').checked ? 1 : 0,
   };
 
+  const btSalvar = document.getElementById('modalSave');
+  btSalvar.disabled = true;
   try {
     if (isEditing) {
-      const id = document.getElementById('itemId').value;
-      await fetch(`${API}/downloads.php?id=${id}`, { method: 'PUT', headers: authHeaders(), body: JSON.stringify(payload) });
+      const id = Number(document.getElementById('itemId').value);
+      await api(`${API}/downloads.php?id=${id}`, { method: 'PUT', body: JSON.stringify(payload) });
       showToast('Download atualizado!', 'success');
     } else {
-      await fetch(`${API}/downloads.php`, { method: 'POST', headers: authHeaders(), body: JSON.stringify(payload) });
+      await api(`${API}/downloads.php`, { method: 'POST', body: JSON.stringify(payload) });
       showToast('Download criado!', 'success');
     }
     closeModal();
     load();
-  } catch { showToast('Erro ao salvar', 'error'); }
+  } catch (e) {
+    showToast('Erro ao salvar: ' + e.message, 'error');
+  } finally {
+    btSalvar.disabled = false;
+  }
 }
 
 // ── Delete ────────────────────────────────────────────────────
-function confirmDelete(id, name) {
-  deleteTargetId = id;
-  document.getElementById('confirmMsg').textContent = `Excluir "${name}"? Esta ação não pode ser desfeita.`;
+function confirmDelete(item) {
+  deleteTargetId = Number(item.id);
+  document.getElementById('confirmMsg').textContent =
+    `Excluir "${item.title}"? Esta ação não pode ser desfeita. Para só tirar do ar, desligue a chave Ativo.`;
   document.getElementById('confirmOverlay').classList.add('open');
 }
 
 async function doDelete() {
   if (!deleteTargetId) return;
+  const bt = document.getElementById('confirmOk');
+  bt.disabled = true;
   try {
-    await fetch(`${API}/downloads.php?id=${deleteTargetId}`, { method: 'DELETE', headers: authHeaders() });
+    await api(`${API}/downloads.php?id=${deleteTargetId}`, { method: 'DELETE' });
     showToast('Excluído!', 'success');
     load();
-  } catch { showToast('Erro ao excluir', 'error'); }
+  } catch (e) { showToast('Erro ao excluir: ' + e.message, 'error'); }
+  bt.disabled = false;
   deleteTargetId = null;
   document.getElementById('confirmOverlay').classList.remove('open');
 }
@@ -512,10 +606,23 @@ function showToast(msg, type = 'success') {
 }
 
 function escHtml(s) {
-  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 
 // ── Events ────────────────────────────────────────────────────
+const corpoTabela = document.getElementById('tableBody');
+corpoTabela.addEventListener('click', e => {
+  const bt = e.target.closest('button[data-acao]');
+  const item = bt && itemDaLinha(bt);
+  if (!item) return;
+  if (bt.dataset.acao === 'editar') openEdit(item);
+  else if (bt.dataset.acao === 'excluir') confirmDelete(item);
+});
+corpoTabela.addEventListener('change', e => {
+  const caixa = e.target.closest('input[data-acao="ativo"]');
+  const item = caixa && itemDaLinha(caixa);
+  if (item) toggleActive(item, caixa);
+});
 document.getElementById('btnNew').addEventListener('click', openNew);
 document.getElementById('modalClose').addEventListener('click', closeModal);
 document.getElementById('modalCancel').addEventListener('click', closeModal);
