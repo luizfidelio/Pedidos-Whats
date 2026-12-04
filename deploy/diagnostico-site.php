@@ -505,6 +505,10 @@ if (!is_dir($API) || !is_file($API . '/auth.php')) {
             $titulo = 'Achei: o api/config.local.php está com erro de digitação';
             $texto  = 'Esse arquivo guarda a senha do banco. Com o erro, toda a API para — por isso o login e os downloads falham juntos. '
                     . 'Provavelmente aconteceu ao trocar a senha no arquivo depois de mudá-la no CyberPanel.';
+        } elseif (isset($quebrados['config.php'])) {
+            $titulo = 'Achei: o api/config.php está com erro de digitação';
+            $texto  = ($e['cfg'] === 'antigo' ? 'Nessa versão antiga, é ele que guarda a senha do banco. ' : '')
+                    . 'Com o erro, toda a API para — por isso o login e os downloads falham juntos.';
         } elseif ($cod === 1045) {
             $titulo = 'Achei: a senha do banco no arquivo não é a do CyberPanel';
             $texto  = 'A senha do banco foi trocada no CyberPanel, mas o arquivo de configuração do site continua com a antiga. Sem banco, o login e os downloads param juntos.';
@@ -513,7 +517,7 @@ if (!is_dir($API) || !is_file($API . '/auth.php')) {
             $texto  = 'O <code>api/config.php</code> novo lê a senha do banco do <code>api/config.local.php</code>, e esse arquivo não existe.';
         } else {
             $titulo = 'Achei: a configuração do banco está incompleta';
-            $texto  = dg_explica_conexao($cod);
+            $texto  = $cod ? dg_explica_conexao($cod) : 'Não deu para ler os dados do banco no arquivo de configuração.';
         }
         $problema = [$titulo, $texto . ' Para corrigir, preencha abaixo: eu testo a conexão e só gravo se der certo.'];
         $form = $pedir;
