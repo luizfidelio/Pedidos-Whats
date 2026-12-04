@@ -7,6 +7,25 @@
 //  é ignorado pelo git. Modelo: api/config.local.example.php
 // ──────────────────────────────────────────────────────────────
 
+// Se o PHP parar com erro fatal (ex.: aspas erradas no config.local.php,
+// tabela faltando no banco), responde um JSON dizendo arquivo e linha, em
+// vez de uma resposta vazia — que nas telas aparecia como "Unexpected end
+// of JSON input". O texto do erro fica só no log: pode conter trecho de senha.
+register_shutdown_function(function () {
+    $e = error_get_last();
+    if (!$e || headers_sent()) return;
+    if (!in_array($e['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR], true)) return;
+    $arquivo = basename((string) $e['file']);
+    $linha   = (int) $e['line'];
+    $msg = $arquivo === 'config.local.php'
+        ? "Erro de digitação no api/config.local.php, linha $linha (confira as aspas)."
+        : "Erro interno no servidor ($arquivo, linha $linha).";
+    http_response_code(500);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Access-Control-Allow-Origin: *');
+    echo json_encode(['error' => $msg], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+});
+
 if (is_file(__DIR__ . '/config.local.php')) {
     require_once __DIR__ . '/config.local.php';
 }
